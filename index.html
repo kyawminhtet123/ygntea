@@ -3,6 +3,10 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+ <meta name="theme-color" content="#FAB3B3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
  <title>YGN TEA</title>
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -542,6 +546,23 @@
  font-weight: 700;
  cursor: pointer;
  }
+  .pwa-install-btn {
+    position: fixed;
+    left: 12px;
+    bottom: 22px;
+    z-index: 90;
+    display: none;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 11px 15px;
+    min-height: 42px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow-soft);
+  }
  body.dark-mode .owner-side-chat-btn { color: #2B1418; }
 
  .modal-backdrop {
@@ -1046,7 +1067,7 @@
  <span data-i18n="chatOwnerBtn">📩 Chat Owner</span>
  <span id="ownerChatNotiBadge" class="noti-count-badge" style="display:none;">0</span>
  </button>
-
+<button id="pwaInstallBtn" class="pwa-install-btn" type="button">📲 App Install</button>
  <div id="waterDropToast" class="water-drop-toast">
  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
  <div style="display:flex; align-items:center; gap:8px;">
@@ -4080,6 +4101,37 @@
 
  changeLang(currentLang);
  syncAuthUI();
+  let deferredInstallPrompt = null;
+  const pwaInstallBtn = document.getElementById("pwaInstallBtn");
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (pwaInstallBtn) pwaInstallBtn.style.display = "inline-flex";
+  });
+
+  if (pwaInstallBtn) {
+    pwaInstallBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      pwaInstallBtn.style.display = "none";
+    });
+  }
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (pwaInstallBtn) pwaInstallBtn.style.display = "none";
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch((err) => {
+        console.warn("SW register failed:", err);
+      });
+    });
+  }
  </script>
 </body>
 </html>
