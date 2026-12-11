@@ -1,0 +1,2174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>YGN TEA · 3D Royal Garden Mall</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Tone.js for sound effects -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Google Fonts matching YGN TEA -->
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,700;1,700&family=Noto+Sans+Myanmar:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ygn-crimson: #A62639;
+      --ygn-rose: #D9465F;
+      --ygn-gold: #D4AF37;
+      --ygn-amber: #F59E0B;
+      --ygn-plum: #2B1418;
+      --ygn-jade: #0D9488;
+    }
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Myanmar', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      background: #1F0D12;
+      touch-action: none;
+    }
+    .brand-font {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Rich Jewel-Toned Glassmorphism (replacing plain white) */
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(48, 20, 28, 0.86) 0%, rgba(74, 24, 38, 0.82) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid rgba(250, 179, 179, 0.35);
+      box-shadow: 0 14px 36px rgba(18, 6, 10, 0.55);
+      color: #FFF2F2;
+    }
+    .glass-card-warm {
+      background: linear-gradient(145deg, rgba(64, 25, 35, 0.92) 0%, rgba(42, 16, 23, 0.94) 100%);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      color: #FFF2F2;
+    }
+    .ygn-btn-primary {
+      background: linear-gradient(135deg, #D9465F 0%, #A62639 60%, #7C1928 100%);
+      color: #FFF8F8;
+      border: 1px solid rgba(253, 230, 138, 0.45);
+      box-shadow: 0 6px 20px rgba(166, 38, 57, 0.45);
+    }
+    .ygn-btn-primary:disabled {
+      background: #4b5563;
+      border-color: transparent;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .ygn-btn-gold {
+      background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+      color: #1F0D12;
+      font-weight: 800;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.38);
+    }
+    /* Virtual Joystick */
+    #joystick-zone {
+      position: absolute;
+      bottom: 24px;
+      left: 22px;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(166, 38, 57, 0.35) 0%, rgba(43, 20, 24, 0.65) 100%);
+      border: 2px solid rgba(253, 230, 138, 0.55);
+      backdrop-filter: blur(8px);
+      touch-action: none;
+      z-index: 25;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    #joystick-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      margin-top: -24px;
+      margin-left: -24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #F59E0B, #D9465F);
+      border: 2px solid #FFF8E7;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      transition: transform 0.04s ease-out;
+    }
+    @keyframes pulseFloat {
+      0%, 100% { transform: translate(-50%, 0px); }
+      50% { transform: translate(-50%, -6px); }
+    }
+    .animate-prompt {
+      animation: pulseFloat 2.1s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Character & Avatar Customization Screen -->
+  <div id="char-select-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 overflow-y-auto" style="background: radial-gradient(circle at top, #5C1D2E 0%, #36111B 52%, #1C080E 100%);">
+    <div class="glass-panel rounded-3xl p-5 sm:p-7 max-w-md w-full text-center my-auto">
+      <div class="flex items-center justify-center gap-2 mb-2">
+        <img id="welcome-logo" src="" alt="YGN TEA" class="w-12 h-12 rounded-full object-cover border-2 border-[#F59E0B] hidden" />
+        <span class="px-3.5 py-1 rounded-full bg-[#F59E0B]/20 text-[#FDE68A] border border-[#F59E0B]/40 font-bold text-xs tracking-wider uppercase">
+          ✨ 3D Royal Garden Mall
+        </span>
+      </div>
+      <h1 id="welcome-title" class="brand-font text-3xl sm:text-4xl font-bold text-[#FAB3B3] mb-1">YGN TEA Mall</h1>
+      <p class="text-[#F5D0D6] text-xs sm:text-sm mb-3">Explore colorful 3D booths, meet YGN TEA members & order live!</p>
+
+      <!-- Synced Account Banner -->
+      <div id="linked-account-banner" class="mb-3 px-3.5 py-2.5 rounded-2xl bg-[#240D13]/85 border border-[#F59E0B]/40 text-xs text-[#FFF2F2] flex items-center justify-between gap-2 text-left">
+        <span id="linked-account-text">🔄 Syncing with index.html…</span>
+        <a href="index.html" class="px-2.5 py-1 rounded-full ygn-btn-gold text-xs whitespace-nowrap">Login / Site ↗</a>
+      </div>
+
+      <p id="welcome-stats" class="text-[11px] text-[#FDE68A] font-bold mb-3"></p>
+
+      <!-- Male / Female Avatar Selection -->
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <button id="select-male" onclick="selectGender('male')" class="relative p-3.5 rounded-2xl border-2 border-[#F59E0B] bg-[#4A1C28] transition-all hover:scale-105 focus:outline-none shadow-md">
+          <div class="w-12 h-12 mx-auto mb-1.5 rounded-full bg-gradient-to-tr from-teal-500 to-emerald-400 flex items-center justify-center text-2xl shadow">👦🏻</div>
+          <div class="font-bold text-white text-sm">Male</div>
+          <div class="text-[11px] text-[#F5D0D6]">Prince / Explorer</div>
+          <div id="check-male" class="absolute top-2 right-2 w-5 h-5 bg-[#F59E0B] text-[#1F0D12] rounded-full flex items-center justify-center text-xs font-extrabold">✓</div>
+        </button>
+
+        <button id="select-female" onclick="selectGender('female')" class="relative p-3.5 rounded-2xl border-2 border-white/15 bg-[#33131C]/75 hover:bg-[#4A1C28] transition-all hover:scale-105 focus:outline-none shadow-md">
+          <div class="w-12 h-12 mx-auto mb-1.5 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center text-2xl shadow">👧🏻</div>
+          <div class="font-bold text-white text-sm">Female</div>
+          <div class="text-[11px] text-[#F5D0D6]">Princess / Explorer</div>
+          <div id="check-female" class="hidden absolute top-2 right-2 w-5 h-5 bg-[#F59E0B] text-[#1F0D12] rounded-full flex items-center justify-center text-xs font-extrabold">✓</div>
+        </button>
+      </div>
+
+      <!-- Outfit Color Picker -->
+      <div class="mb-5">
+        <div class="text-[11px] font-bold text-[#FDE68A] mb-2 uppercase tracking-wider">🎨 Choose Outfit Theme</div>
+        <div class="flex justify-center gap-2.5" id="outfit-palette">
+          <button type="button" onclick="selectOutfit(0)" data-outfit="0" class="outfit-dot w-8 h-8 rounded-full border-2 border-white scale-110 transition" style="background: linear-gradient(135deg,#A62639,#F59E0B);" title="Royal Crimson & Gold"></button>
+          <button type="button" onclick="selectOutfit(1)" data-outfit="1" class="outfit-dot w-8 h-8 rounded-full border-2 border-transparent opacity-80 transition" style="background: linear-gradient(135deg,#0D9488,#34D399);" title="Jade Emerald"></button>
+          <button type="button" onclick="selectOutfit(2)" data-outfit="2" class="outfit-dot w-8 h-8 rounded-full border-2 border-transparent opacity-80 transition" style="background: linear-gradient(135deg,#7C3AED,#F472B6);" title="Royal Violet"></button>
+          <button type="button" onclick="selectOutfit(3)" data-outfit="3" class="outfit-dot w-8 h-8 rounded-full border-2 border-transparent opacity-80 transition" style="background: linear-gradient(135deg,#D97706,#FEF08A);" title="Golden Amber"></button>
+        </div>
+      </div>
+
+      <button onclick="startGame()" class="w-full py-3.5 px-6 rounded-full ygn-btn-primary font-bold text-base sm:text-lg transform transition active:scale-95">
+        Enter YGN TEA 3D Mall ➔
+      </button>
+
+      <p class="text-[11px] text-[#F5D0D6] mt-3 leading-relaxed">
+        👆 Touch: Joystick + Drag to rotate + Pinch to zoom + Double-tap to Sprint/Jump<br>
+        ⌨️ PC: WASD / Arrows · Shift Sprint · Space Jump · E Interact
+      </p>
+    </div>
+  </div>
+
+  <!-- 2. 3D Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 3. Top HUD -->
+  <div id="hud-top" class="hidden fixed top-3 left-3 right-3 z-30 flex justify-between items-center pointer-events-none gap-2">
+    <!-- Location, Player & Tea Coins -->
+    <div class="flex items-center gap-2 pointer-events-auto flex-wrap">
+      <div class="glass-panel rounded-full px-3 py-1.5 flex items-center gap-2">
+        <div id="hud-avatar" class="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center text-base shadow">👦🏻</div>
+        <div class="leading-tight">
+          <div id="hud-user-status" class="text-[10px] text-[#FDE68A] font-bold">Guest Mode</div>
+          <div id="current-zone" class="text-xs font-bold text-white">Royal Garden Plaza</div>
+        </div>
+      </div>
+
+      <!-- Tea Coin Counter -->
+      <div class="glass-panel rounded-full px-3 py-1.5 flex items-center gap-1.5" title="Collect floating Tea Coins in the Mall!">
+        <span class="text-sm">🪙</span>
+        <span id="coin-count" class="text-xs font-extrabold text-[#FDE68A]">0</span>
+      </div>
+    </div>
+
+    <!-- Actions: Main Site, Camera View, Sound, Order -->
+    <div class="flex items-center gap-1.5 pointer-events-auto">
+      <a href="index.html" class="glass-panel px-3 py-2 rounded-full text-xs font-bold text-[#FDE68A] hover:opacity-90 transition">
+        🏠 Site
+      </a>
+      <button onclick="cycleCameraMode()" id="cam-btn" class="glass-panel w-9 h-9 rounded-full flex items-center justify-center text-sm" title="Switch Camera Angle">
+        🎥
+      </button>
+      <button onclick="toggleSound()" id="sound-btn" class="glass-panel w-9 h-9 rounded-full flex items-center justify-center text-sm">
+        🔊
+      </button>
+      <button onclick="openCart()" class="ygn-btn-primary px-3.5 py-2 rounded-full flex items-center gap-1.5 font-bold text-xs sm:text-sm transition active:scale-95">
+        <span>📌 Order</span>
+        <span id="cart-badge" class="bg-[#FDE68A] text-[#1F0D12] text-xs px-2 py-0.5 rounded-full font-extrabold">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 4. Proximity Prompt (Shop Booth OR Website User Avatar) -->
+  <div id="interact-prompt" class="hidden fixed bottom-36 sm:bottom-12 left-1/2 z-30 animate-prompt">
+    <button onclick="handleInteractTrigger()" class="ygn-btn-primary font-bold px-6 py-3 rounded-full shadow-2xl border-2 border-[#FDE68A] flex items-center gap-2 text-sm sm:text-base active:scale-95 transition whitespace-nowrap">
+      <span id="prompt-icon">🧋</span>
+      <span id="prompt-text">Enter Shop</span>
+    </button>
+  </div>
+
+  <!-- 5. Mobile Touch Controls: Left Joystick + Right Jump/Sprint/Emote Buttons -->
+  <div id="joystick-zone" class="hidden">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <div id="touch-action-pad" class="hidden fixed bottom-6 right-5 z-30 flex flex-col items-end gap-2.5">
+    <div class="flex gap-2">
+      <button ontouchstart="triggerEmote('wave')" onclick="triggerEmote('wave')" class="glass-panel w-11 h-11 rounded-full flex items-center justify-center text-lg active:scale-90 transition" title="Wave">👋</button>
+      <button ontouchstart="triggerEmote('heart')" onclick="triggerEmote('heart')" class="glass-panel w-11 h-11 rounded-full flex items-center justify-center text-lg active:scale-90 transition" title="Love">❤️</button>
+    </div>
+    <div class="flex gap-2.5 items-center">
+      <button id="mobile-sprint-btn" ontouchstart="setMobileSprint(true)" ontouchend="setMobileSprint(false)" onmousedown="setMobileSprint(true)" onmouseup="setMobileSprint(false)" class="glass-panel w-12 h-12 rounded-full flex items-center justify-center text-xs font-extrabold text-[#FDE68A] active:scale-90 transition">
+        ⚡RUN
+      </button>
+      <button ontouchstart="triggerJump()" onclick="triggerJump()" class="ygn-btn-gold w-14 h-14 rounded-full flex items-center justify-center text-sm font-extrabold shadow-xl active:scale-90 transition">
+        ⬆️JUMP
+      </button>
+    </div>
+  </div>
+
+  <!-- Minimap (Top-Right below HUD) -->
+  <canvas id="minimap" width="116" height="116" class="hidden fixed top-16 right-3 z-20 rounded-2xl glass-panel"></canvas>
+
+  <!-- 6. Live Shop Products & Posts Modal -->
+  <div id="shop-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full max-h-[86vh] flex flex-col overflow-hidden">
+      <div class="p-4 sm:p-5 ygn-btn-primary flex justify-between items-center">
+        <div class="flex items-center gap-3">
+          <span id="modal-shop-icon" class="text-3xl">🧋</span>
+          <div>
+            <h2 id="modal-shop-title" class="text-lg sm:text-xl font-bold">YGN TEA Category</h2>
+            <p id="modal-shop-desc" class="text-xs text-[#FDE68A]">Live synced from index.html</p>
+          </div>
+        </div>
+        <button onclick="closeShopModal()" class="w-9 h-9 rounded-full bg-black/25 hover:bg-black/40 flex items-center justify-center text-white font-bold">✕</button>
+      </div>
+
+      <!-- Guest Warning Banner -->
+      <div id="shop-guest-warning" class="hidden bg-amber-900/70 border-b border-[#F59E0B]/40 px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-[#FDE68A]">
+        <span>🔒 <strong>Guest Mode</strong> — Log in on main site to place orders.</span>
+        <a href="index.html" class="px-3 py-1 rounded-full ygn-btn-gold text-xs whitespace-nowrap">Log in ➔</a>
+      </div>
+
+      <div id="shop-toolbar" class="px-4 sm:px-5 pt-3 flex gap-2 items-center flex-wrap">
+        <input id="shop-search" type="search" placeholder="Search items…" oninput="setShopQuery(this.value)" class="flex-1 min-w-[140px] px-3.5 py-2 rounded-full bg-[#240D13] text-white border border-[#FAB3B3]/40 text-xs outline-none focus:border-[#F59E0B]">
+        <select id="shop-sort" onchange="setShopSort(this.value)" class="px-2.5 py-2 rounded-full bg-[#240D13] text-white border border-[#FAB3B3]/40 text-xs">
+          <option value="default">Default</option>
+          <option value="low">Price: Low</option>
+          <option value="high">Price: High</option>
+        </select>
+        <label class="text-[11px] font-bold text-[#FDE68A] whitespace-nowrap flex items-center gap-1">
+          <input type="checkbox" id="shop-all" onchange="toggleShopAll(this.checked)"> All shops
+        </label>
+      </div>
+      <div id="shop-items-grid" class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3.5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- 7. Website User Profile & Thought Inspection Modal (When interacting with NPC user avatars) -->
+  <div id="npc-profile-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-5 text-center space-y-3">
+      <div class="flex justify-between items-center">
+        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#FDE68A]">👤 YGN TEA Member</span>
+        <button onclick="closeNpcModal()" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold">✕</button>
+      </div>
+      <div id="npc-modal-avatar" class="w-16 h-16 mx-auto rounded-full bg-gradient-to-tr from-[#A62639] to-[#F59E0B] flex items-center justify-center text-3xl overflow-hidden border-2 border-[#FDE68A]">👤</div>
+      <div>
+        <h3 id="npc-modal-name" class="font-extrabold text-lg text-white">Member Name</h3>
+        <p id="npc-modal-handle" class="text-xs text-[#FAB3B3]">@member</p>
+      </div>
+      <div class="glass-card-warm rounded-2xl p-3.5 text-left">
+        <div class="text-[11px] font-bold text-[#FDE68A] mb-1">💬 Latest Thought / Note:</div>
+        <p id="npc-modal-thought" class="text-xs sm:text-sm text-[#FFF2F2] leading-relaxed italic">"Enjoying fresh tea at YGN TEA!"</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="triggerEmote('wave'); closeNpcModal();" class="flex-1 py-2.5 rounded-full ygn-btn-gold text-xs">👋 Say Hello</button>
+        <a href="index.html" class="flex-1 py-2.5 rounded-full ygn-btn-primary text-xs font-bold flex items-center justify-center">View on Site ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Real Order Checkout Modal (Account Required) -->
+  <div id="cart-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="p-4 ygn-btn-primary flex justify-between items-center">
+        <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">📌 Your Live Order</h2>
+        <button onclick="closeCart()" class="w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- Login Required Gate -->
+      <div id="cart-login-gate" class="hidden p-6 text-center space-y-4">
+        <div class="w-16 h-16 mx-auto rounded-full bg-[#F59E0B]/20 text-[#FDE68A] flex items-center justify-center text-3xl">🔒</div>
+        <h3 class="font-bold text-lg text-white">Account Login Required</h3>
+        <p class="text-xs text-[#F5D0D6] leading-relaxed">
+          Please log in or create an account on the main website (index.html) first to place real orders.
+        </p>
+        <a href="index.html" class="inline-block w-full py-3 px-6 rounded-full ygn-btn-primary font-bold text-sm">
+          🔑 Log in / Sign up on Main Site
+        </a>
+      </div>
+
+      <!-- Authenticated Checkout Content -->
+      <div id="cart-authenticated-body" class="flex flex-col flex-1 overflow-hidden">
+        <div class="p-4 overflow-y-auto flex-1 space-y-3">
+          <div id="cart-items-list" class="space-y-2"></div>
+
+          <!-- Delivery / Pickup Mode -->
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button type="button" id="mode-delivery-btn" onclick="setFulfillmentMode('delivery')" class="py-2 px-3 rounded-xl font-bold text-xs border-2 border-[#F59E0B] bg-[#A62639] text-white">
+              🚚 Delivery
+            </button>
+            <button type="button" id="mode-pickup-btn" onclick="setFulfillmentMode('pickup')" class="py-2 px-3 rounded-xl font-bold text-xs border-2 border-white/20 bg-[#240D13] text-[#F5D0D6]">
+              🏪 Pickup
+            </button>
+          </div>
+          <div id="fulfillment-note" class="text-xs text-[#FDE68A]"></div>
+
+          <!-- Totals Box -->
+          <div class="p-3 rounded-2xl glass-card-warm text-xs space-y-1">
+            <div class="flex justify-between"><span>Subtotal:</span><span id="order-subtotal">0 Ks</span></div>
+            <div class="flex justify-between"><span id="order-fee-label">Delivery Fee:</span><span id="order-fee">0 Ks</span></div>
+            <div class="flex justify-between font-bold text-sm text-[#FDE68A] border-t border-white/15 pt-1 mt-1">
+              <span>Total:</span><span id="order-total">0 Ks</span>
+            </div>
+          </div>
+
+          <!-- Live Payment Info & QR -->
+          <div class="p-3 rounded-2xl glass-card-warm text-xs">
+            <div class="font-bold text-[#FDE68A] mb-1">💳 Payment Info</div>
+            <div id="live-payment-text" class="whitespace-pre-line text-[#FFF2F2] leading-relaxed"></div>
+            <img id="live-payment-qr" src="" alt="Payment QR" class="hidden max-w-[160px] max-h-[160px] mx-auto my-2 rounded-xl border border-[#F59E0B]/40" />
+
+            <label class="block font-bold mt-2 mb-1 text-[#FDE68A]">📸 Payment receipt (optional)</label>
+            <input type="file" accept="image/*" id="mall-receipt-file" onchange="handleMallReceipt(event)" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:bg-[#F59E0B] file:text-[#1F0D12] file:font-bold" />
+            <img id="mall-receipt-preview" src="" alt="Receipt" class="hidden max-h-32 mx-auto mt-2 rounded-xl" />
+          </div>
+
+          <!-- Customer Info Inputs -->
+          <div class="space-y-2">
+            <input type="text" id="ord-name" placeholder="Your name *" class="w-full px-3.5 py-2.5 rounded-xl bg-[#240D13] text-white border border-[#FAB3B3]/40 text-sm outline-none focus:border-[#F59E0B]" />
+            <input type="tel" id="ord-phone" placeholder="Phone number *" class="w-full px-3.5 py-2.5 rounded-xl bg-[#240D13] text-white border border-[#FAB3B3]/40 text-sm outline-none focus:border-[#F59E0B]" />
+            <input type="text" id="ord-address" placeholder="Delivery address" class="w-full px-3.5 py-2.5 rounded-xl bg-[#240D13] text-white border border-[#FAB3B3]/40 text-sm outline-none focus:border-[#F59E0B]" />
+          </div>
+        </div>
+
+        <div class="p-4 bg-[#240D13] border-t border-[#FAB3B3]/25">
+          <button type="button" id="submit-real-order-btn" onclick="submitRealOrder()" class="w-full py-3 rounded-full ygn-btn-primary font-bold text-sm sm:text-base transition active:scale-95">
+            ✅ Confirm Real Order
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+    <div class="bg-[#2B1418] text-[#FDE68A] border border-[#F59E0B] px-5 py-2.5 rounded-full shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-2">
+      <span id="toast-msg">Welcome!</span>
+    </div>
+  </div>
+
+  <!-- Firebase SDK & Live Sync Logic (100% compatible with index.html) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, doc, getDoc, onSnapshot, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getAuth, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdFhVVKQBs4u21iiFIFpT2iBYxZR8YtnY",
+      authDomain: "ygn-tea.firebaseapp.com",
+      projectId: "ygn-tea",
+      storageBucket: "ygn-tea.firebasestorage.app",
+      messagingSenderId: "542041040961",
+      appId: "1:542041040961:web:359e8bf281fad485ed3ec0",
+      measurementId: "G-X22CDNWGXQ"
+    };
+    const TG_BOT_TOKEN = "9128080140:AAExOOEGERYHJoNEpZTKsJgA1WIGcRkANZU";
+    const TG_CHAT_ID = "1665598519";
+    const OWNER_EMAIL = "www.lastblood123@gmail.com";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    let liveProducts = [];
+    let liveShopPosts = [];
+    let liveMembers = [];
+    let liveThoughts = [];
+    let liveShopSettings = {
+      siteTitle: "YGN TEA",
+      deliveryFee: 0,
+      pickupFee: 0,
+      deliveryNote: "",
+      paymentInfo: "Contact shop for payment details.",
+      paymentQrUrl: "",
+      logoUrl: ""
+    };
+
+    // Account Sync with index.html (both Firebase Auth & localStorage ygntea_user)
+    let currentUser = null;
+    let isOwnerAccount = false;
+    let isVerifiedAccount = false;
+    const MY_DEVICE_ID = localStorage.getItem("ygntea_device_id") || "";
+
+    function emailToCustomerId(email) {
+      return "em_" + email.trim().toLowerCase().replace(/[^a-z0-9]/g, "_").slice(0, 48);
+    }
+
+    async function verifyCustomerAccount(firebaseUser = null) {
+      try {
+        // 1. Check Firebase Auth Session first (seamless cross-page login with index.html)
+        const activeFbUser = firebaseUser || auth.currentUser;
+        if (activeFbUser && activeFbUser.email) {
+          const emailLower = activeFbUser.email.toLowerCase();
+          if (emailLower === OWNER_EMAIL) {
+            isOwnerAccount = true;
+            currentUser = { username: "owner", nickname: "YGN TEA (Owner)", email: emailLower };
+            isVerifiedAccount = true;
+            updateLinkedAccountUI();
+            return;
+          }
+          const custId = emailToCustomerId(emailLower);
+          const snap = await getDoc(doc(db, "customers", custId));
+          if (snap.exists()) {
+            const dbUser = snap.data();
+            if (!dbUser.activeDeviceId || !MY_DEVICE_ID || dbUser.activeDeviceId === MY_DEVICE_ID) {
+              currentUser = { username: custId, ...dbUser };
+              localStorage.setItem("ygntea_user", JSON.stringify(currentUser));
+              isVerifiedAccount = true;
+              isOwnerAccount = false;
+              updateLinkedAccountUI();
+              return;
+            }
+          }
+        }
+
+        // 2. Fallback to localStorage ygntea_user from index.html
+        const rawUser = JSON.parse(localStorage.getItem("ygntea_user") || "null");
+        if (!rawUser || !rawUser.username) {
+          currentUser = null;
+          isVerifiedAccount = false;
+          isOwnerAccount = false;
+          updateLinkedAccountUI();
+          return;
+        }
+        const snap = await getDoc(doc(db, "customers", rawUser.username));
+        if (!snap.exists()) {
+          currentUser = null;
+          isVerifiedAccount = false;
+          localStorage.removeItem("ygntea_user");
+          updateLinkedAccountUI();
+          return;
+        }
+        const dbUser = snap.data();
+        if (dbUser.activeDeviceId && MY_DEVICE_ID && dbUser.activeDeviceId !== MY_DEVICE_ID) {
+          currentUser = null;
+          isVerifiedAccount = false;
+          localStorage.removeItem("ygntea_user");
+          updateLinkedAccountUI();
+          return;
+        }
+        currentUser = { ...rawUser, ...dbUser };
+        isVerifiedAccount = true;
+      } catch (e) {
+        console.warn("Account sync check:", e);
+      }
+      updateLinkedAccountUI();
+    }
+
+    onAuthStateChanged(auth, (u) => {
+      verifyCustomerAccount(u);
+    });
+
+    let savedOrders = [];
+    try {
+      savedOrders = JSON.parse(localStorage.getItem("ygntea_saved_orders") || "[]");
+    } catch (e) {}
+
+    let fulfillmentMode = "delivery";
+    let receiptBase64 = "";
+
+    function updateLinkedAccountUI() {
+      const bannerText = document.getElementById("linked-account-text");
+      const hudStatus = document.getElementById("hud-user-status");
+      const guestWarn = document.getElementById("shop-guest-warning");
+
+      if (isVerifiedAccount && currentUser) {
+        bannerText.innerHTML = `✅ Connected: <strong>${escapeHTML(currentUser.nickname)}</strong>`;
+        if (hudStatus) hudStatus.textContent = `👑 ${currentUser.nickname}`;
+        if (guestWarn) guestWarn.classList.add("hidden");
+        const nameInp = document.getElementById("ord-name");
+        if (nameInp && !nameInp.value) nameInp.value = currentUser.nickname;
+      } else {
+        bannerText.innerHTML = `🔒 <strong>Guest</strong> — Log in on index.html to order`;
+        if (hudStatus) hudStatus.textContent = "🔒 Guest (Browse)";
+        if (guestWarn) guestWarn.classList.remove("hidden");
+      }
+      updateCartBadge();
+    }
+
+    // Dynamic Category Booths Builder
+    let dynamicZones = [];
+    let lastCategorySignature = "";
+
+    function getCategoryVisualStyle(catName, index) {
+      const lower = catName.toLowerCase();
+      if (lower.includes("tea") || lower.includes("လက်ဖက်")) {
+        return { icon: "🧋", color: 0xA62639, desc: "Fresh, fragrant signature Myanmar & milk teas" };
+      }
+      if (lower.includes("drink") || lower.includes("coffee") || lower.includes("juice") || lower.includes("အချိုရည်")) {
+        return { icon: "🍹", color: 0x0D9488, desc: "Chilled artisanal juices, sodas & coffees" };
+      }
+      if (lower.includes("food") || lower.includes("snack") || lower.includes("noodle") || lower.includes("အစား")) {
+        return { icon: "🍜", color: 0xD97706, desc: "Delicious traditional dishes & savory snacks" };
+      }
+      if (lower.includes("cake") || lower.includes("sweet") || lower.includes("dessert")) {
+        return { icon: "🍰", color: 0xDB2777, desc: "Sweet pastries, cakes & desserts" };
+      }
+      const palette = [
+        { icon: "🛍️", color: 0x7C3AED },
+        { icon: "🎁", color: 0x059669 },
+        { icon: "✨", color: 0xE11D48 },
+        { icon: "🏪", color: 0x2563EB }
+      ];
+      const pick = palette[index % palette.length];
+      return { icon: pick.icon, color: pick.color, desc: `Curated selection from ${catName}` };
+    }
+
+    function buildDynamicZonesFromProducts() {
+      const uniqueCats = [...new Set(liveProducts.map(p => (p.category || "General").trim()).filter(Boolean))];
+      const categories = uniqueCats.length ? uniqueCats : ["YGN TEA Menu"];
+
+      const built = [];
+      const totalBooths = categories.length;
+      const radius = Math.max(16, 13.5 + totalBooths * 1.4);
+
+      categories.forEach((cat, idx) => {
+        const style = getCategoryVisualStyle(cat, idx);
+        const angleStep = totalBooths === 1 ? 0 : (Math.PI * 1.15) / (totalBooths - 1);
+        const angle = totalBooths === 1 ? 0 : (-Math.PI * 0.575) + idx * angleStep;
+
+        const bx = Math.round(Math.sin(angle) * radius * 10) / 10;
+        const bz = Math.round((-Math.cos(angle) * radius - 4) * 10) / 10;
+        const rotY = -angle;
+
+        built.push({
+          id: "cat_" + idx,
+          categoryName: cat,
+          title: cat,
+          myanmarTitle: `${cat} Boutique`,
+          desc: style.desc,
+          icon: style.icon,
+          color: style.color,
+          x: bx,
+          z: bz,
+          rotY: rotY,
+          filterFn: (p) => (p.category || "General").trim() === cat
+        });
+      });
+
+      built.push({
+        id: "posts",
+        title: "Shop News & Posts",
+        myanmarTitle: "Shop Updates & Posts",
+        desc: "Live announcements & posts from YGN TEA",
+        icon: "📰",
+        color: 0x7C3AED,
+        x: 0,
+        z: -5,
+        rotY: 0,
+        isPostsBoard: true
+      });
+
+      dynamicZones = built;
+      const ws = document.getElementById("welcome-stats");
+      if (ws) ws.textContent = `🧋 ${liveProducts.length} Live Products · 🏪 ${categories.length} Boutiques · 👥 ${liveMembers.length} Members`;
+      const sig = categories.join("|");
+      if (isGameStarted && sig !== lastCategorySignature) {
+        lastCategorySignature = sig;
+        rebuild3DBooths();
+      } else {
+        lastCategorySignature = sig;
+      }
+    }
+
+    // Real-time Firestore Listeners synced with index.html
+    onSnapshot(query(collection(db, "products"), orderBy("createdAt", "asc")), (snap) => {
+      liveProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      buildDynamicZonesFromProducts();
+      if (!document.getElementById("shop-modal").classList.contains("hidden") && currentNearbyZone) {
+        renderZoneContent(currentNearbyZone);
+      }
+    });
+
+    onSnapshot(collection(db, "shopPosts"), (snap) => {
+      liveShopPosts = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
+        if (Boolean(b.pinned) !== Boolean(a.pinned)) return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+        return ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0);
+      });
+      if (!document.getElementById("shop-modal").classList.contains("hidden") && currentNearbyZone && currentNearbyZone.id === "posts") {
+        renderZoneContent(currentNearbyZone);
+      }
+    });
+
+    onSnapshot(collection(db, "customerThoughts"), (snap) => {
+      liveThoughts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (isGameStarted) refreshNPCNamesAndThoughts();
+    });
+
+    onSnapshot(collection(db, "customers"), (snap) => {
+      liveMembers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      buildDynamicZonesFromProducts();
+      if (isGameStarted) refreshNPCNamesAndThoughts();
+    });
+
+    onSnapshot(doc(db, "settings", "shopInfo"), (snap) => {
+      if (!snap.exists()) return;
+      liveShopSettings = { ...liveShopSettings, ...snap.data() };
+      const title = liveShopSettings.siteTitle || "YGN TEA";
+      document.title = `${title} · 3D Royal Garden Mall`;
+      document.getElementById("welcome-title").textContent = `${title} 3D Mall`;
+
+      if (liveShopSettings.logoUrl && isSafeUrl(liveShopSettings.logoUrl)) {
+        const logoEl = document.getElementById("welcome-logo");
+        logoEl.src = liveShopSettings.logoUrl;
+        logoEl.classList.remove("hidden");
+      }
+      updateCheckoutTotals();
+    });
+
+    function escapeHTML(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+    function isSafeUrl(url) {
+      if (!url) return false;
+      try {
+        const u = new URL(url);
+        return ["https:", "http:"].includes(u.protocol);
+      } catch { return false; }
+    }
+    function isSoldOut(p) {
+      return Boolean(p.soldOut) || (typeof p.stock === "number" && !Number.isNaN(p.stock) && p.stock <= 0);
+    }
+
+    // --- 3D ENGINE STATE ---
+    let selectedGender = "male";
+    let selectedOutfitIdx = 0;
+    let isGameStarted = false;
+    let soundEnabled = true;
+    let currentNearbyZone = null;
+    let currentNearbyNPC = null;
+
+    const OUTFIT_THEMES = [
+      { shirtM: 0xA62639, pantsM: 0x1E1B2E, shirtF: 0xD9465F, pantsF: 0xF59E0B }, // Royal Crimson & Gold
+      { shirtM: 0x0D9488, pantsM: 0x1E293B, shirtF: 0x10B981, pantsF: 0x064E3B }, // Jade Emerald
+      { shirtM: 0x6D28D9, pantsM: 0x1E1B4B, shirtF: 0x9333EA, pantsF: 0xF472B6 }, // Royal Violet
+      { shirtM: 0xD97706, pantsM: 0x292524, shirtF: 0xF59E0B, pantsF: 0x78350F }  // Golden Amber
+    ];
+
+    let scene, camera, renderer;
+    let boothsContainer;
+    let playerGroup, leftLeg, rightLeg, leftArm, rightArm, playerTagSprite;
+    let npcs = [];
+    let zoneTriggers = [];
+    let teaCoins = [];
+    let collectedCoins = 0;
+    let clock = new THREE.Clock();
+
+    // Physics & Movement
+    const keys = { w: false, a: false, s: false, d: false, ArrowUp: false, ArrowLeft: false, ArrowDown: false, ArrowRight: false };
+    let joystickVector = { x: 0, y: 0 };
+    let cameraAngle = 0;
+    let cameraPitch = 0.36;
+    let camDist = 10.5;
+    let cameraMode = 0; // 0: Third-person, 1: Close Over-Shoulder, 2: High Panorama
+    let sprint = false;
+    let playerVelY = 0;
+    let isGrounded = true;
+    let activeEmote = null;
+    let emoteTimer = 0;
+    let mmTick = 0;
+    let obstacles = [], floatSprites = [];
+    let shopQuery = "", shopSort = "default", shopShowAll = false;
+
+    let synth;
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        if (Tone.context.state !== "running") Tone.start();
+        if (!synth) {
+          synth = new Tone.PolySynth(Tone.Synth).toDestination();
+          synth.volume.value = -12;
+        }
+        if (type === "click") synth.triggerAttackRelease("C5", "16n");
+        if (type === "add") synth.triggerAttackRelease(["E5", "G5"], "16n");
+        if (type === "coin") synth.triggerAttackRelease(["B5", "E6"], "32n");
+        if (type === "jump") synth.triggerAttackRelease("G4", "16n");
+        if (type === "order") synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "8n");
+      } catch (e) {}
+    }
+
+    window.toggleSound = function () {
+      soundEnabled = !soundEnabled;
+      document.getElementById("sound-btn").innerText = soundEnabled ? "🔊" : "🔇";
+    };
+
+    window.selectOutfit = function (idx) {
+      selectedOutfitIdx = idx;
+      playSound("click");
+      document.querySelectorAll(".outfit-dot").forEach((el, i) => {
+        if (i === idx) {
+          el.classList.add("border-white", "scale-110");
+          el.classList.remove("border-transparent", "opacity-80");
+        } else {
+          el.classList.remove("border-white", "scale-110");
+          el.classList.add("border-transparent", "opacity-80");
+        }
+      });
+    };
+
+    window.selectGender = function (gender) {
+      selectedGender = gender;
+      playSound("click");
+      const mBtn = document.getElementById("select-male");
+      const fBtn = document.getElementById("select-female");
+      if (gender === "male") {
+        mBtn.classList.add("border-[#F59E0B]", "bg-[#4A1C28]");
+        mBtn.classList.remove("border-white/15", "bg-[#33131C]/75");
+        fBtn.classList.remove("border-[#F59E0B]", "bg-[#4A1C28]");
+        fBtn.classList.add("border-white/15", "bg-[#33131C]/75");
+        document.getElementById("check-male").classList.remove("hidden");
+        document.getElementById("check-female").classList.add("hidden");
+      } else {
+        fBtn.classList.add("border-[#F59E0B]", "bg-[#4A1C28]");
+        fBtn.classList.remove("border-white/15", "bg-[#33131C]/75");
+        mBtn.classList.remove("border-[#F59E0B]", "bg-[#4A1C28]");
+        mBtn.classList.add("border-white/15", "bg-[#33131C]/75");
+        document.getElementById("check-female").classList.remove("hidden");
+        document.getElementById("check-male").classList.add("hidden");
+      }
+    };
+
+    window.startGame = function () {
+      if (isGameStarted) return;
+      playSound("add");
+      document.getElementById("char-select-screen").classList.add("hidden");
+      document.getElementById("hud-top").classList.remove("hidden");
+      document.getElementById("minimap").classList.remove("hidden");
+      document.getElementById("touch-action-pad").classList.remove("hidden");
+
+      const av = document.getElementById("hud-avatar");
+      if (selectedGender === "male") {
+        av.innerText = "👦🏻";
+        av.className = "w-8 h-8 rounded-full bg-gradient-to-tr from-teal-500 to-emerald-400 flex items-center justify-center text-base shadow";
+      } else {
+        av.innerText = "👧🏻";
+        av.className = "w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center text-base shadow";
+      }
+
+      if ("ontouchstart" in window || navigator.maxTouchPoints > 0 || window.innerWidth < 820) {
+        document.getElementById("joystick-zone").classList.remove("hidden");
+      }
+
+      init3DScene();
+      isGameStarted = true;
+      animate();
+    };
+
+    // --- RICH COLORFUL 3D ROYAL GARDEN MALL ---
+    function init3DScene() {
+      const canvas = document.getElementById("game-canvas");
+      scene = new THREE.Scene();
+      // Sunset Rose-Gold & Amber Twilight Sky (no harsh white glare!)
+      scene.background = new THREE.Color(0x3B1522);
+      scene.fog = new THREE.FogExp2(0x3B1522, 0.012);
+
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 130);
+      camera.position.set(0, 7, 16);
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      // Warm Golden & Rose Ambient Lighting
+      const ambient = new THREE.AmbientLight(0xFFD6DC, 0.72);
+      scene.add(ambient);
+
+      const sun = new THREE.DirectionalLight(0xFFE4B5, 0.95);
+      sun.position.set(22, 34, 24);
+      sun.castShadow = true;
+      sun.shadow.mapSize.width = 1024;
+      sun.shadow.mapSize.height = 1024;
+      scene.add(sun);
+
+      const fountainGlow = new THREE.PointLight(0xF59E0B, 1.3, 24);
+      fountainGlow.position.set(0, 4, 5);
+      scene.add(fountainGlow);
+
+      // Rich Terracotta, Jade & Gold Checkered Marble Floor
+      const floorTex = createRichMarbleTexture();
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(78, 78),
+        new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.28, metalness: 0.15 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // Crimson Carpet Promenade Ring
+      const carpet = new THREE.Mesh(
+        new THREE.RingGeometry(5.5, 13.5, 48),
+        new THREE.MeshStandardMaterial({ color: 0x7C1928, roughness: 0.65, side: THREE.DoubleSide })
+      );
+      carpet.rotation.x = -Math.PI / 2;
+      carpet.position.set(0, 0.02, 2);
+      scene.add(carpet);
+
+      // Royal Burgundy & Gold Colonnade Perimeter Walls
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x4A1826, roughness: 0.5 });
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(78, 12, 1.2), wallMat);
+      backWall.position.set(0, 6, -39);
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(1.2, 12, 78), wallMat);
+      leftWall.position.set(-39, 6, 0);
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(1.2, 12, 78), wallMat);
+      rightWall.position.set(39, 6, 0);
+      scene.add(backWall, leftWall, rightWall);
+
+      createCenterFountain();
+      createMallDecor();
+      spawnCollectibleTeaCoins(14);
+
+      boothsContainer = new THREE.Group();
+      scene.add(boothsContainer);
+      if (!dynamicZones.length) buildDynamicZonesFromProducts();
+      rebuild3DBooths();
+
+      createPlayer(selectedGender);
+      createWebsiteMemberNPCs();
+
+      setupControls();
+    }
+
+    function createRichMarbleTexture() {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      // Warm cream-peach & rose-terracotta tiles with gold veins
+      ctx.fillStyle = "#F7D9D9";
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = "#E8B4BC";
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillRect(128, 128, 128, 128);
+      ctx.strokeStyle = "#D4AF37";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(18, 18);
+      return tex;
+    }
+
+    function createNameTagSprite(nameText, badgeColor = "#A62639") {
+      const c = document.createElement("canvas");
+      c.width = 320;
+      c.height = 72;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "rgba(31, 13, 18, 0.85)";
+      ctx.beginPath();
+      ctx.roundRect(16, 10, 288, 52, 26);
+      ctx.fill();
+      ctx.strokeStyle = "#F59E0B";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = "#FDE68A";
+      ctx.font = "bold 24px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const label = (nameText || "Member").slice(0, 18);
+      ctx.fillText(label, 160, 37);
+
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sp.scale.set(2.4, 0.54, 1);
+      return sp;
+    }
+
+    function spawnCollectibleTeaCoins(count) {
+      teaCoins = [];
+      const coinGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.14, 20);
+      const coinMat = new THREE.MeshStandardMaterial({ color: 0xF59E0B, metalness: 0.75, roughness: 0.2, emissive: 0x78350F });
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2;
+        const rad = 8.5 + (i % 3) * 4.5;
+        const mesh = new THREE.Mesh(coinGeo, coinMat);
+        mesh.rotation.x = Math.PI / 2;
+        mesh.position.set(Math.cos(ang) * rad, 1.15, Math.sin(ang) * rad + 2);
+        scene.add(mesh);
+        teaCoins.push({ mesh, active: true, respawnAt: 0, phase: i });
+      }
+    }
+
+    function resolveCollisions(pos, r) {
+      const fdx = pos.x, fdz = pos.z - 5, fd = Math.hypot(fdx, fdz), fr = 4.0 + r;
+      if (fd < fr && fd > 0.001) { pos.x = fdx / fd * fr; pos.z = 5 + fdz / fd * fr; }
+      for (const o of obstacles) {
+        const dx = pos.x - o.x, dz = pos.z - o.z, c = Math.cos(o.rot), sn = Math.sin(o.rot);
+        let lx = dx * c - dz * sn, lz = dx * sn + dz * c;
+        if (Math.abs(lx) < o.hx + r && lz > o.z0 - r && lz < o.z1 + r) {
+          const pX = (o.hx + r) - Math.abs(lx), pF = (o.z1 + r) - lz, pB = lz - (o.z0 - r);
+          const m = Math.min(pX, pF, pB);
+          if (m === pF) lz = o.z1 + r; else if (m === pB) lz = o.z0 - r; else lx = (lx < 0 ? -1 : 1) * (o.hx + r);
+          pos.x = o.x + lx * c + lz * sn; pos.z = o.z - lx * sn + lz * c;
+        }
+      }
+    }
+
+    function makeEmojiSprite(icon) {
+      const c = document.createElement("canvas"); c.width = c.height = 128;
+      const x = c.getContext("2d"); x.font = "92px serif"; x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillText(icon, 64, 70);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+      sp.scale.set(1.9, 1.9, 1);
+      return sp;
+    }
+
+    function createAwningTexture(hex) {
+      const c = document.createElement("canvas"); c.width = 256; c.height = 64;
+      const x = c.getContext("2d");
+      for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? "#FDE68A" : hex; x.fillRect(i * 32, 0, 32, 64); }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function drawMinimap() {
+      const c = document.getElementById("minimap");
+      if (!c || !playerGroup) return;
+      const x = c.getContext("2d"), S = c.width, k = S / 78, h = S / 2;
+      x.clearRect(0, 0, S, S);
+      x.fillStyle = "rgba(31, 13, 18, 0.9)"; x.fillRect(0, 0, S, S);
+      // Center Fountain
+      x.fillStyle = "#38BDF8"; x.beginPath(); x.arc(h, h + 5 * k, 3.6 * k, 0, 6.283); x.fill();
+      // Shop Booths
+      dynamicZones.forEach(z => {
+        x.fillStyle = "#" + z.color.toString(16).padStart(6, "0");
+        x.fillRect(h + z.x * k - 4, h + z.z * k - 3, 8, 6);
+      });
+      // Website Member Avatars on Minimap
+      x.fillStyle = "#FDE68A";
+      npcs.forEach(n => {
+        x.beginPath();
+        x.arc(h + n.mesh.position.x * k, h + n.mesh.position.z * k, 2.2, 0, 6.283);
+        x.fill();
+      });
+      // Player Arrow
+      x.save();
+      x.translate(h + playerGroup.position.x * k, h + playerGroup.position.z * k);
+      x.rotate(Math.PI - playerGroup.rotation.y);
+      x.fillStyle = "#F59E0B"; x.strokeStyle = "#FFF"; x.lineWidth = 1.5;
+      x.beginPath(); x.moveTo(0, -6); x.lineTo(4.5, 5); x.lineTo(-4.5, 5); x.closePath(); x.fill(); x.stroke();
+      x.restore();
+    }
+
+    window.setShopQuery = v => { shopQuery = v; if (currentNearbyZone) renderZoneContent(currentNearbyZone); };
+    window.setShopSort = v => { shopSort = v; if (currentNearbyZone) renderZoneContent(currentNearbyZone); };
+    window.toggleShopAll = v => { shopShowAll = v; if (currentNearbyZone) renderZoneContent(currentNearbyZone); };
+
+    function rebuild3DBooths() {
+      if (!boothsContainer) return;
+      while (boothsContainer.children.length > 0) {
+        boothsContainer.remove(boothsContainer.children[0]);
+      }
+      zoneTriggers = [];
+      obstacles = [];
+      floatSprites = [];
+
+      dynamicZones.forEach(zone => {
+        if (zone.isPostsBoard) createNewsKiosk(zone);
+        else createShopBooth(zone);
+      });
+    }
+
+    function createBannerTexture(text, bgHex) {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = "#FDE68A";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, 500, 116);
+      ctx.fillStyle = "#FFF8E7";
+      ctx.font = "bold 36px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 256, 64);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createCenterFountain() {
+      const g = new THREE.Group();
+      g.position.set(0, 0, 5);
+
+      const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.4, 3.8, 0.65, 32),
+        new THREE.MeshStandardMaterial({ color: 0xA62639, roughness: 0.3 })
+      );
+      base.position.y = 0.32;
+      g.add(base);
+
+      const goldTrim = new THREE.Mesh(
+        new THREE.TorusGeometry(3.55, 0.09, 12, 32),
+        new THREE.MeshStandardMaterial({ color: 0xF59E0B, metalness: 0.75, roughness: 0.2 })
+      );
+      goldTrim.rotation.x = Math.PI / 2;
+      goldTrim.position.y = 0.65;
+      g.add(goldTrim);
+
+      const water = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.15, 3.15, 0.68, 32),
+        new THREE.MeshStandardMaterial({ color: 0x0EA5E9, roughness: 0.1, metalness: 0.3 })
+      );
+      water.position.y = 0.34;
+      g.add(water);
+
+      const tier = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.65, 0.95, 2.3, 20),
+        new THREE.MeshStandardMaterial({ color: 0xFDE68A })
+      );
+      tier.position.y = 1.15;
+      g.add(tier);
+
+      const topBowl = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.4, 0.4, 0.45, 20),
+        new THREE.MeshStandardMaterial({ color: 0xA62639 })
+      );
+      topBowl.position.y = 2.2;
+      g.add(topBowl);
+
+      scene.add(g);
+    }
+
+    function createMallDecor() {
+      // Jade Lantern Trees & Golden Lamp Posts
+      const coords = [[-9.5, 5], [9.5, 5], [-13, -5], [13, -5], [-22, 4], [22, 4]];
+      coords.forEach(([px, pz], idx) => {
+        const pot = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.62, 0.42, 0.85, 16),
+          new THREE.MeshStandardMaterial({ color: 0x991B1B })
+        );
+        pot.position.set(px, 0.42, pz);
+
+        const bush = new THREE.Mesh(
+          new THREE.SphereGeometry(0.88, 16, 16),
+          new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.55 })
+        );
+        bush.position.set(px, 1.38, pz);
+        scene.add(pot, bush);
+
+        if (idx % 2 === 0) {
+          const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.08, 0.12, 4.4, 12),
+            new THREE.MeshStandardMaterial({ color: 0xD97706, metalness: 0.7 })
+          );
+          pole.position.set(px * 1.18, 2.2, pz);
+
+          const lantern = new THREE.Mesh(
+            new THREE.SphereGeometry(0.36, 16, 16),
+            new THREE.MeshBasicMaterial({ color: 0xFBBF24 })
+          );
+          lantern.position.set(px * 1.18, 4.45, pz);
+          scene.add(pole, lantern);
+        }
+      });
+    }
+
+    function createShopBooth(zone) {
+      const booth = new THREE.Group();
+      booth.position.set(zone.x, 0, zone.z);
+      booth.rotation.y = zone.rotY || 0;
+
+      const floor = new THREE.Mesh(
+        new THREE.BoxGeometry(8.6, 0.22, 6.8),
+        new THREE.MeshStandardMaterial({ color: zone.color })
+      );
+      floor.position.y = 0.11;
+      booth.add(floor);
+
+      const back = new THREE.Mesh(
+        new THREE.BoxGeometry(8.6, 4.5, 0.4),
+        new THREE.MeshStandardMaterial({ color: 0x3B1522 })
+      );
+      back.position.set(0, 2.25, -3.2);
+      booth.add(back);
+
+      const pGeo = new THREE.CylinderGeometry(0.24, 0.24, 4.5, 16);
+      const pMat = new THREE.MeshStandardMaterial({ color: 0xF59E0B, metalness: 0.5 });
+      const p1 = new THREE.Mesh(pGeo, pMat);
+      p1.position.set(-4.0, 2.25, 3.1);
+      const p2 = new THREE.Mesh(pGeo, pMat);
+      p2.position.set(4.0, 2.25, 3.1);
+      booth.add(p1, p2);
+
+      const hex = "#" + zone.color.toString(16).padStart(6, "0");
+      const signTex = createBannerTexture(zone.title, hex);
+      const banner = new THREE.Mesh(
+        new THREE.BoxGeometry(8.8, 1.2, 0.55),
+        new THREE.MeshStandardMaterial({ map: signTex })
+      );
+      banner.position.set(0, 4.8, 3.1);
+      booth.add(banner);
+
+      const counter = new THREE.Mesh(
+        new THREE.BoxGeometry(4.8, 1.1, 1.3),
+        new THREE.MeshStandardMaterial({ color: 0x7C1928 })
+      );
+      counter.position.set(0, 0.65, -1.1);
+      booth.add(counter);
+
+      const cupColors = [0xF59E0B, 0x10B981, 0xEC4899, 0x38BDF8];
+      for (let i = 0; i < 4; i++) {
+        const cup = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.26, 0.2, 0.62, 16),
+          new THREE.MeshStandardMaterial({ color: cupColors[i] })
+        );
+        cup.position.set(-1.35 + i * 0.9, 1.5, -1.1);
+        booth.add(cup);
+      }
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.2, 1.6, 32),
+        new THREE.MeshBasicMaterial({ color: 0xF59E0B, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(0, 0.24, 2.2);
+      booth.add(ring);
+
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.18, 2.2), new THREE.MeshStandardMaterial({ map: createAwningTexture(hex) }));
+      awning.position.set(0, 4.1, 2.1); awning.rotation.x = 0.28; booth.add(awning);
+      const fi = makeEmojiSprite(zone.icon); fi.position.set(0, 6.5, 3.1); booth.add(fi);
+      floatSprites.push({ s: fi, y: 6.5, ph: Math.random() * 6 });
+      obstacles.push({ x: zone.x, z: zone.z, rot: zone.rotY || 0, hx: 4.3, z0: -3.5, z1: -0.2 });
+      boothsContainer.add(booth);
+
+      const trigLocalZ = 2.2;
+      const worldTrigX = zone.x + Math.sin(zone.rotY || 0) * trigLocalZ;
+      const worldTrigZ = zone.z + Math.cos(zone.rotY || 0) * trigLocalZ;
+      zoneTriggers.push({ zone, x: worldTrigX, z: worldTrigZ, radius: 3.6 });
+    }
+
+    function createNewsKiosk(zone) {
+      const kiosk = new THREE.Group();
+      kiosk.position.set(zone.x, 0, zone.z);
+
+      const stand = new THREE.Mesh(
+        new THREE.BoxGeometry(4.0, 3.1, 0.4),
+        new THREE.MeshStandardMaterial({ color: 0x4A1826 })
+      );
+      stand.position.y = 1.55;
+      kiosk.add(stand);
+
+      const screenTex = createBannerTexture("YGN TEA Posts & News", "#A62639");
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.6, 1.15),
+        new THREE.MeshBasicMaterial({ map: screenTex })
+      );
+      screen.position.set(0, 2.15, 0.22);
+      kiosk.add(screen);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.1, 1.45, 32),
+        new THREE.MeshBasicMaterial({ color: 0xF59E0B, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(0, 0.04, 1.6);
+      kiosk.add(ring);
+
+      obstacles.push({ x: zone.x, z: zone.z, rot: 0, hx: 2.0, z0: -0.4, z1: 0.4 });
+      boothsContainer.add(kiosk);
+      zoneTriggers.push({ zone, x: zone.x, z: zone.z + 1.6, radius: 3.2 });
+    }
+
+    // --- STYLISH 3D CHARACTER MESH ---
+    function createCharacterMesh(gender, shirtColor, pantsColor, hairHex) {
+      const group = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xFFDFC4, roughness: 0.5 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.35 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.45 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: hairHex || (gender === "female" ? 0x3B2322 : 0x1E293B), roughness: 0.6 });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1F1214 });
+      const blushMat = new THREE.MeshBasicMaterial({ color: 0xF472B6 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xFDE68A, roughness: 0.3 });
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 20), skinMat);
+      head.position.y = 2.08;
+      group.add(head);
+
+      const eyeGeo = new THREE.SphereGeometry(0.042, 10, 10);
+      const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+      leftEye.position.set(-0.12, 2.1, 0.33);
+      const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+      rightEye.position.set(0.12, 2.1, 0.33);
+      group.add(leftEye, rightEye);
+
+      const cheekGeo = new THREE.SphereGeometry(0.045, 8, 8);
+      const lCheek = new THREE.Mesh(cheekGeo, blushMat);
+      lCheek.scale.set(1.2, 0.6, 0.5);
+      lCheek.position.set(-0.19, 2.02, 0.31);
+      const rCheek = new THREE.Mesh(cheekGeo, blushMat);
+      rCheek.scale.set(1.2, 0.6, 0.5);
+      rCheek.position.set(0.19, 2.02, 0.31);
+      group.add(lCheek, rCheek);
+
+      const hairCap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.385, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        hairMat
+      );
+      hairCap.position.set(0, 2.12, -0.02);
+      hairCap.rotation.x = -0.18;
+      group.add(hairCap);
+
+      if (gender === "female") {
+        const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.72, 16), hairMat);
+        backHair.position.set(0, 1.82, -0.14);
+        group.add(backHair);
+
+        const bow = new THREE.Mesh(
+          new THREE.TorusGeometry(0.09, 0.035, 8, 16),
+          new THREE.MeshStandardMaterial({ color: 0xFBBF24 })
+        );
+        bow.position.set(0.24, 2.38, 0.05);
+        group.add(bow);
+      } else {
+        const quiff = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.25), hairMat);
+        quiff.position.set(0, 2.42, 0.18);
+        quiff.rotation.x = 0.25;
+        group.add(quiff);
+      }
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.18, 12), skinMat);
+      neck.position.y = 1.72;
+      group.add(neck);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.78, 16), shirtMat);
+      torso.position.y = 1.28;
+      group.add(torso);
+
+      const collar = new THREE.Mesh(
+        new THREE.TorusGeometry(0.16, 0.035, 8, 16),
+        new THREE.MeshStandardMaterial({ color: 0xFDE68A })
+      );
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = 1.65;
+      group.add(collar);
+
+      if (gender === "female") {
+        const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.48, 0.46, 18), pantsMat);
+        skirt.position.y = 0.84;
+        group.add(skirt);
+      } else {
+        const belt = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.305, 0.305, 0.1, 16),
+          new THREE.MeshStandardMaterial({ color: 0xF59E0B })
+        );
+        belt.position.y = 0.88;
+        group.add(belt);
+      }
+
+      const lArm = new THREE.Group();
+      lArm.position.set(-0.38, 1.56, 0);
+      const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 0.26, 12), shirtMat);
+      lSleeve.position.y = -0.1;
+      const lHand = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.46, 12), skinMat);
+      lHand.position.y = -0.42;
+      lArm.add(lSleeve, lHand);
+
+      const rArm = new THREE.Group();
+      rArm.position.set(0.38, 1.56, 0);
+      const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 0.26, 12), shirtMat);
+      rSleeve.position.y = -0.1;
+      const rHand = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.46, 12), skinMat);
+      rHand.position.y = -0.42;
+      rArm.add(rSleeve, rHand);
+      group.add(lArm, rArm);
+
+      const lLeg = new THREE.Group();
+      lLeg.position.set(-0.15, 0.82, 0);
+      const lLimb = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.09, 0.72, 12),
+        gender === "female" ? skinMat : pantsMat
+      );
+      lLimb.position.y = -0.36;
+      const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.13, 0.32), shoeMat);
+      lShoe.position.set(0, -0.74, 0.05);
+      lLeg.add(lLimb, lShoe);
+
+      const rLeg = new THREE.Group();
+      rLeg.position.set(0.15, 0.82, 0);
+      const rLimb = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.09, 0.72, 12),
+        gender === "female" ? skinMat : pantsMat
+      );
+      rLimb.position.y = -0.36;
+      const rShoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.13, 0.32), shoeMat);
+      rShoe.position.set(0, -0.74, 0.05);
+      rLeg.add(rLimb, rShoe);
+
+      group.add(lLeg, rLeg);
+
+      return { group, lLeg, rLeg, lArm, rArm };
+    }
+
+    function createPlayer(gender) {
+      const theme = OUTFIT_THEMES[selectedOutfitIdx] || OUTFIT_THEMES[0];
+      const shirt = gender === "male" ? theme.shirtM : theme.shirtF;
+      const pants = gender === "male" ? theme.pantsM : theme.pantsF;
+      const charObj = createCharacterMesh(gender, shirt, pants);
+      playerGroup = charObj.group;
+      leftLeg = charObj.lLeg;
+      rightLeg = charObj.rLeg;
+      leftArm = charObj.lArm;
+      rightArm = charObj.rArm;
+
+      const label = currentUser ? currentUser.nickname : "You (Explorer)";
+      playerTagSprite = createNameTagSprite(label);
+      playerTagSprite.position.set(0, 2.85, 0);
+      playerGroup.add(playerTagSprite);
+
+      playerGroup.position.set(0, 0, 13);
+      scene.add(playerGroup);
+    }
+
+    // --- WEBSITE REAL USERS AS 3D MALL AVATARS ---
+    function createWebsiteMemberNPCs() {
+      npcs.forEach(n => scene.remove(n.mesh));
+      npcs = [];
+
+      const outfits = [
+        { shirt: 0xA62639, pants: 0x1E293B, hair: 0x2B1418 },
+        { shirt: 0x0D9488, pants: 0x334155, hair: 0x451A03 },
+        { shirt: 0xD97706, pants: 0x1F2937, hair: 0x1E293B },
+        { shirt: 0x7C3AED, pants: 0xF472B6, hair: 0x3B2322 },
+        { shirt: 0xDB2777, pants: 0xF59E0B, hair: 0x4A2C2A },
+        { shirt: 0x2563EB, pants: 0x0F172A, hair: 0x1C1917 }
+      ];
+
+      // Build list from real website members + fallback friendly YGN TEA regulars
+      const pool = liveMembers.filter(m => !currentUser || m.username !== currentUser.username).slice(0, 12);
+      const fallbackNames = [
+        { nickname: "Aung Kyaw", username: "aung_kyaw" },
+        { nickname: "Su Myat", username: "su_myat" },
+        { nickname: "Thiri", username: "thiri_tea" },
+        { nickname: "Min Khant", username: "min_khant" },
+        { nickname: "May Thu", username: "may_thu" },
+        { nickname: "Ko Htet", username: "ko_htet" }
+      ];
+      const finalRoster = pool.length ? pool : fallbackNames;
+
+      finalRoster.forEach((member, i) => {
+        const isFem = i % 2 === 1;
+        const st = outfits[i % outfits.length];
+        const charObj = createCharacterMesh(isFem ? "female" : "male", st.shirt, st.pants, st.hair);
+
+        const displayName = member.nickname || member.username || "Member";
+        const tag = createNameTagSprite(displayName);
+        tag.position.set(0, 2.85, 0);
+        charObj.group.add(tag);
+
+        charObj.group.position.set((Math.random() - 0.5) * 38, 0, (Math.random() - 0.5) * 30);
+        scene.add(charObj.group);
+
+        const userThought = liveThoughts.find(t => t.username === member.username);
+
+        npcs.push({
+          member,
+          displayName,
+          thoughtText: userThought ? userThought.text : "Visiting YGN TEA Virtual Mall! 🧋✨",
+          mesh: charObj.group,
+          lLeg: charObj.lLeg,
+          rLeg: charObj.rLeg,
+          lArm: charObj.lArm,
+          rArm: charObj.rArm,
+          targetX: (Math.random() - 0.5) * 38,
+          targetZ: (Math.random() - 0.5) * 30,
+          speed: 2.0 + Math.random() * 1.1,
+          walkTime: Math.random() * 10
+        });
+      });
+    }
+
+    function refreshNPCNamesAndThoughts() {
+      if (!scene) return;
+      createWebsiteMemberNPCs();
+    }
+
+    // --- NEW GESTURES, JUMP, EMOTES & CAMERA MODES ---
+    window.triggerJump = function () {
+      if (!isGrounded) return;
+      playerVelY = 7.4;
+      isGrounded = false;
+      playSound("jump");
+    };
+
+    window.setMobileSprint = function (active) {
+      sprint = active;
+      const btn = document.getElementById("mobile-sprint-btn");
+      if (btn) btn.style.borderColor = active ? "#F59E0B" : "rgba(250, 179, 179, 0.35)";
+    };
+
+    window.triggerEmote = function (type) {
+      activeEmote = type;
+      emoteTimer = 1.4;
+      playSound("add");
+      if (playerGroup) {
+        const sp = makeEmojiSprite(type === "heart" ? "❤️" : "👋");
+        sp.position.set(0, 3.45, 0);
+        playerGroup.add(sp);
+        setTimeout(() => playerGroup.remove(sp), 1300);
+      }
+    };
+
+    window.cycleCameraMode = function () {
+      cameraMode = (cameraMode + 1) % 3;
+      playSound("click");
+      if (cameraMode === 0) { camDist = 10.5; cameraPitch = 0.36; showToast("🎥 Camera: Standard View"); }
+      if (cameraMode === 1) { camDist = 6.2; cameraPitch = 0.24; showToast("🎥 Camera: Close Action View"); }
+      if (cameraMode === 2) { camDist = 17.5; cameraPitch = 0.68; showToast("🎥 Camera: Royal Panorama"); }
+    };
+
+    window.handleInteractTrigger = function () {
+      if (currentNearbyZone) {
+        openCurrentZoneModal();
+      } else if (currentNearbyNPC) {
+        openNpcProfileModal(currentNearbyNPC);
+      }
+    };
+
+    function openNpcProfileModal(npc) {
+      playSound("click");
+      document.getElementById("npc-modal-name").textContent = npc.displayName;
+      document.getElementById("npc-modal-handle").textContent = "@" + (npc.member.username || "member");
+      document.getElementById("npc-modal-thought").textContent = `"${npc.thoughtText}"`;
+      const avBox = document.getElementById("npc-modal-avatar");
+      if (npc.member.photo && isSafeUrl(npc.member.photo)) {
+        avBox.innerHTML = `<img src="${escapeHTML(npc.member.photo)}" class="w-full h-full object-cover" />`;
+      } else {
+        avBox.textContent = "👤";
+      }
+      document.getElementById("npc-profile-modal").classList.remove("hidden");
+    }
+
+    window.closeNpcModal = function () {
+      document.getElementById("npc-profile-modal").classList.add("hidden");
+    };
+
+    // --- ENHANCED TOUCH GESTURE & KEYBOARD CONTROLS ---
+    function setupControls() {
+      window.addEventListener("keydown", (e) => {
+        if (/INPUT|SELECT|TEXTAREA/.test((e.target.tagName || ""))) return;
+        const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        if (k in keys) keys[k] = true;
+        if (e.key === "Shift") sprint = true;
+        if (e.code === "Space") { e.preventDefault(); triggerJump(); }
+        const anyModalOpen =
+          !document.getElementById("shop-modal").classList.contains("hidden") ||
+          !document.getElementById("cart-modal").classList.contains("hidden") ||
+          !document.getElementById("npc-profile-modal").classList.contains("hidden");
+        if ((k === "e" || k === "Enter") && !anyModalOpen) handleInteractTrigger();
+        if (e.key === "Escape") {
+          closeShopModal();
+          closeCart();
+          closeNpcModal();
+        }
+      });
+      window.addEventListener("keyup", (e) => {
+        const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        if (k in keys) keys[k] = false;
+        if (e.key === "Shift") sprint = false;
+      });
+
+      const canvas = document.getElementById("game-canvas");
+      canvas.addEventListener("wheel", (e) => {
+        camDist = Math.max(5.5, Math.min(20, camDist + e.deltaY * 0.01));
+      }, { passive: true });
+
+      // Mouse Drag Orbit
+      let isDraggingCamera = false;
+      let prevX = 0, prevY = 0;
+      canvas.addEventListener("mousedown", (e) => {
+        isDraggingCamera = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+      window.addEventListener("mouseup", () => isDraggingCamera = false);
+      window.addEventListener("mousemove", (e) => {
+        if (!isDraggingCamera) return;
+        cameraAngle -= (e.clientX - prevX) * 0.007;
+        cameraPitch = Math.max(0.15, Math.min(0.85, cameraPitch + (e.clientY - prevY) * 0.004));
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+
+      // Multi-Touch Gestures on Canvas: 1-Finger Orbit + 2-Finger Pinch Zoom + Double-Tap Jump
+      let pinchStartDist = 0;
+      let pinchStartCamDist = camDist;
+      let lastTapTime = 0;
+
+      canvas.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) {
+          const now = Date.now();
+          if (now - lastTapTime < 280) {
+            triggerJump();
+          }
+          lastTapTime = now;
+          isDraggingCamera = true;
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          isDraggingCamera = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartCamDist = camDist;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener("touchend", () => {
+        isDraggingCamera = false;
+        pinchStartDist = 0;
+      }, { passive: true });
+
+      canvas.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 1 && isDraggingCamera) {
+          const dx = e.touches[0].clientX - prevX;
+          const dy = e.touches[0].clientY - prevY;
+          cameraAngle -= dx * 0.0085;
+          cameraPitch = Math.max(0.15, Math.min(0.85, cameraPitch + dy * 0.0045));
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+        } else if (e.touches.length === 2 && pinchStartDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const currDist = Math.hypot(dx, dy);
+          const scale = pinchStartDist / Math.max(10, currDist);
+          camDist = Math.max(5.5, Math.min(20, pinchStartCamDist * scale));
+        }
+      }, { passive: true });
+
+      // Smooth Virtual Joystick with Auto-Sprint when pushed to outer rim
+      const joyZone = document.getElementById("joystick-zone");
+      const joyKnob = document.getElementById("joystick-knob");
+      let joyActive = false;
+
+      joyZone.addEventListener("touchstart", (e) => { e.stopPropagation(); joyActive = true; });
+      joyZone.addEventListener("touchmove", (e) => {
+        e.stopPropagation();
+        if (!joyActive) return;
+        const rect = joyZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const t = e.touches[0];
+        let dx = t.clientX - cx;
+        let dy = t.clientY - cy;
+        const maxD = 38;
+        const d = Math.hypot(dx, dy);
+        // Auto-sprint if joystick pushed past 88%
+        sprint = d > maxD * 0.88;
+        if (d > maxD) {
+          dx = (dx / d) * maxD;
+          dy = (dy / d) * maxD;
+        }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joystickVector.x = dx / maxD;
+        joystickVector.y = dy / maxD;
+      });
+      const endJoy = () => {
+        joyActive = false;
+        sprint = false;
+        joyKnob.style.transform = "translate(0px, 0px)";
+        joystickVector = { x: 0, y: 0 };
+      };
+      joyZone.addEventListener("touchend", endJoy);
+      joyZone.addEventListener("touchcancel", endJoy);
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // --- ANIMATION LOOP ---
+    function animate() {
+      if (!isGameStarted) return;
+      requestAnimationFrame(animate);
+
+      const delta = Math.min(clock.getDelta(), 0.1);
+      const elapsed = clock.getElapsedTime();
+
+      updatePlayer(delta, elapsed);
+      updateNPCs(delta);
+      updateTeaCoins(delta, elapsed);
+      checkProximity();
+      floatSprites.forEach(f => { f.s.position.y = f.y + Math.sin(elapsed * 2 + f.ph) * 0.25; });
+      if (++mmTick % 3 === 0) drawMinimap();
+
+      renderer.render(scene, camera);
+    }
+
+    function updateTeaCoins(delta, elapsed) {
+      if (!playerGroup) return;
+      teaCoins.forEach(c => {
+        if (!c.active) {
+          if (elapsed > c.respawnAt) {
+            c.active = true;
+            c.mesh.visible = true;
+          }
+          return;
+        }
+        c.mesh.rotation.z += delta * 2.8;
+        c.mesh.position.y = 1.15 + Math.sin(elapsed * 3 + c.phase) * 0.18;
+        const d = Math.hypot(playerGroup.position.x - c.mesh.position.x, playerGroup.position.z - c.mesh.position.z);
+        if (d < 1.35 && playerGroup.position.y < 1.6) {
+          c.active = false;
+          c.mesh.visible = false;
+          c.respawnAt = elapsed + 12;
+          collectedCoins += 1;
+          document.getElementById("coin-count").textContent = collectedCoins;
+          playSound("coin");
+          showToast(`🪙 +1 YGN Tea Coin! (Total: ${collectedCoins})`);
+        }
+      });
+    }
+
+    function updatePlayer(delta, elapsed) {
+      let mx = 0, mz = 0;
+      if (keys.w || keys.ArrowUp) mz -= 1;
+      if (keys.s || keys.ArrowDown) mz += 1;
+      if (keys.a || keys.ArrowLeft) mx -= 1;
+      if (keys.d || keys.ArrowRight) mx += 1;
+
+      if (joystickVector.x !== 0 || joystickVector.y !== 0) {
+        mx = joystickVector.x;
+        mz = joystickVector.y;
+      }
+
+      // Vertical Jump Physics
+      if (!isGrounded) {
+        playerGroup.position.y += playerVelY * delta;
+        playerVelY -= 19.5 * delta;
+        if (playerGroup.position.y <= 0) {
+          playerGroup.position.y = 0;
+          playerVelY = 0;
+          isGrounded = true;
+        }
+      }
+
+      const moving = Math.abs(mx) > 0.05 || Math.abs(mz) > 0.05;
+      if (moving) {
+        const len = Math.hypot(mx, mz);
+        mx /= len;
+        mz /= len;
+
+        const sin = Math.sin(cameraAngle);
+        const cos = Math.cos(cameraAngle);
+        const fx = mx * cos + mz * sin;
+        const fz = mz * cos - mx * sin;
+
+        const speed = sprint ? 12.2 : 7.8;
+        playerGroup.position.x = Math.max(-35, Math.min(35, playerGroup.position.x + fx * speed * delta));
+        playerGroup.position.z = Math.max(-35, Math.min(35, playerGroup.position.z + fz * speed * delta));
+        playerGroup.rotation.y = Math.atan2(fx, fz);
+        resolveCollisions(playerGroup.position, 0.45);
+
+        const swingFreq = sprint ? 16 : 12;
+        const swing = Math.sin(elapsed * swingFreq) * 0.58;
+        leftLeg.rotation.x = swing;
+        rightLeg.rotation.x = -swing;
+        if (emoteTimer <= 0) {
+          leftArm.rotation.x = -swing * 0.85;
+          rightArm.rotation.x = swing * 0.85;
+        }
+      } else {
+        leftLeg.rotation.x = 0;
+        rightLeg.rotation.x = 0;
+        if (emoteTimer <= 0) {
+          leftArm.rotation.x = 0;
+          rightArm.rotation.x = 0;
+        }
+      }
+
+      // Emote Wave Animation
+      if (emoteTimer > 0) {
+        emoteTimer -= delta;
+        rightArm.rotation.x = -2.6;
+        rightArm.rotation.z = Math.sin(elapsed * 14) * 0.35;
+        if (emoteTimer <= 0) {
+          rightArm.rotation.z = 0;
+          activeEmote = null;
+        }
+      }
+
+      const horizDist = Math.cos(cameraPitch) * camDist;
+      const vertDist = Math.sin(cameraPitch) * camDist + 1.8;
+      const targetX = playerGroup.position.x + Math.sin(cameraAngle) * horizDist;
+      const targetZ = playerGroup.position.z + Math.cos(cameraAngle) * horizDist;
+      const targetY = playerGroup.position.y + vertDist;
+
+      camera.position.x += (targetX - camera.position.x) * 0.12;
+      camera.position.z += (targetZ - camera.position.z) * 0.12;
+      camera.position.y += (targetY - camera.position.y) * 0.12;
+      camera.lookAt(playerGroup.position.x, playerGroup.position.y + 1.5, playerGroup.position.z);
+    }
+
+    function updateNPCs(delta) {
+      npcs.forEach(npc => {
+        const dx = npc.targetX - npc.mesh.position.x;
+        const dz = npc.targetZ - npc.mesh.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 1.0) {
+          npc.targetX = (Math.random() - 0.5) * 44;
+          npc.targetZ = (Math.random() - 0.5) * 34;
+        } else {
+          npc.mesh.position.x += (dx / dist) * npc.speed * delta;
+          npc.mesh.position.z += (dz / dist) * npc.speed * delta;
+          npc.mesh.rotation.y = Math.atan2(dx, dz);
+          resolveCollisions(npc.mesh.position, 0.4);
+
+          npc.walkTime += delta * 8;
+          const swing = Math.sin(npc.walkTime) * 0.45;
+          npc.lLeg.rotation.x = swing;
+          npc.rLeg.rotation.x = -swing;
+          npc.lArm.rotation.x = -swing * 0.7;
+          npc.rArm.rotation.x = swing * 0.7;
+        }
+      });
+    }
+
+    function checkProximity() {
+      let foundZone = null;
+      for (const trig of zoneTriggers) {
+        const d = Math.hypot(playerGroup.position.x - trig.x, playerGroup.position.z - trig.z);
+        if (d < trig.radius) {
+          foundZone = trig.zone;
+          break;
+        }
+      }
+
+      let foundNPC = null;
+      if (!foundZone) {
+        for (const npc of npcs) {
+          const d = Math.hypot(playerGroup.position.x - npc.mesh.position.x, playerGroup.position.z - npc.mesh.position.z);
+          if (d < 2.4) {
+            foundNPC = npc;
+            break;
+          }
+        }
+      }
+
+      const promptEl = document.getElementById("interact-prompt");
+      const zoneText = document.getElementById("current-zone");
+
+      if (foundZone) {
+        currentNearbyZone = foundZone;
+        currentNearbyNPC = null;
+        promptEl.classList.remove("hidden");
+        document.getElementById("prompt-icon").innerText = foundZone.icon;
+        const countTag = foundZone.isPostsBoard
+          ? (liveShopPosts.length ? ` · ${liveShopPosts.length}` : "")
+          : (liveProducts.filter(foundZone.filterFn).length ? ` · ${liveProducts.filter(foundZone.filterFn).length} items` : "");
+        document.getElementById("prompt-text").innerText = `Enter ${foundZone.myanmarTitle}${countTag}`;
+        zoneText.innerText = foundZone.title;
+      } else if (foundNPC) {
+        currentNearbyZone = null;
+        currentNearbyNPC = foundNPC;
+        promptEl.classList.remove("hidden");
+        document.getElementById("prompt-icon").innerText = "👤";
+        document.getElementById("prompt-text").innerText = `Meet ${foundNPC.displayName}`;
+        zoneText.innerText = `Chatting with ${foundNPC.displayName}`;
+      } else {
+        currentNearbyZone = null;
+        currentNearbyNPC = null;
+        promptEl.classList.add("hidden");
+        zoneText.innerText = `${liveShopSettings.siteTitle || "YGN TEA"} Plaza`;
+      }
+    }
+
+    // --- SHOP PRODUCTS & POSTS MODAL ---
+    window.openCurrentZoneModal = function () {
+      if (!currentNearbyZone) return;
+      playSound("click");
+      shopQuery = ""; shopSort = "default"; shopShowAll = false;
+      document.getElementById("shop-search").value = "";
+      document.getElementById("shop-sort").value = "default";
+      document.getElementById("shop-all").checked = false;
+      document.getElementById("shop-toolbar").classList.toggle("hidden", !!currentNearbyZone.isPostsBoard);
+      document.getElementById("modal-shop-icon").innerText = currentNearbyZone.icon;
+      document.getElementById("modal-shop-title").innerText = currentNearbyZone.myanmarTitle;
+      document.getElementById("modal-shop-desc").innerText = currentNearbyZone.desc;
+      renderZoneContent(currentNearbyZone);
+      document.getElementById("shop-modal").classList.remove("hidden");
+    };
+
+    window.closeShopModal = function () {
+      document.getElementById("shop-modal").classList.add("hidden");
+    };
+
+    function renderZoneContent(zone) {
+      const grid = document.getElementById("shop-items-grid");
+      grid.innerHTML = "";
+
+      if (zone.isPostsBoard) {
+        if (!liveShopPosts.length) {
+          grid.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-[#F5D0D6]">No shop posts yet</div>`;
+          return;
+        }
+        liveShopPosts.forEach(post => {
+          const card = document.createElement("div");
+          card.className = "glass-card-warm rounded-2xl p-4 shadow-md flex flex-col justify-between";
+          const imgHtml = (post.mediaType === "image" && post.mediaUrl && isSafeUrl(post.mediaUrl))
+            ? `<img src="${escapeHTML(post.mediaUrl)}" class="w-full h-40 object-cover rounded-xl mb-2.5" alt="Post" />`
+            : "";
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-[#FDE68A]">🏪 ${escapeHTML(liveShopSettings.siteTitle || "YGN TEA")}</span>
+                ${post.pinned ? `<span class="text-[11px] bg-[#F59E0B]/20 text-[#FDE68A] px-2 py-0.5 rounded-full font-bold">📌 Pinned</span>` : ""}
+              </div>
+              ${imgHtml}
+              <p class="text-sm text-[#FFF2F2] whitespace-pre-wrap leading-relaxed">${escapeHTML(post.text || "")}</p>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+        return;
+      }
+
+      let items = shopShowAll ? liveProducts.slice() : liveProducts.filter(zone.filterFn);
+      if (!items.length && liveProducts.length && !shopQuery) items = liveProducts.slice();
+      const q = shopQuery.trim().toLowerCase();
+      if (q) items = items.filter(p => [p.nameMy, p.nameEn, p.description, p.category].some(v => String(v || "").toLowerCase().includes(q)));
+      if (shopSort === "low") items.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+      if (shopSort === "high") items.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+
+      if (!items.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-[#F5D0D6]">${liveProducts.length ? "No items match your search" : "Loading menu from index.html…"}</div>`;
+        return;
+      }
+
+      items.forEach(item => {
+        const sold = isSoldOut(item);
+        const title = item.nameEn || item.nameMy || "Menu Item";
+        const subTitle = (item.nameMy && item.nameEn && item.nameMy !== item.nameEn) ? item.nameMy : "";
+        const hasImg = item.image && isSafeUrl(item.image);
+        const mediaHtml = hasImg
+          ? `<img src="${escapeHTML(item.image)}" alt="${escapeHTML(title)}" class="w-full h-36 object-cover rounded-2xl mb-2.5 ${sold ? 'grayscale opacity-60' : ''}" />`
+          : `<div class="w-full h-28 rounded-2xl bg-[#240D13] border border-[#F59E0B]/30 flex items-center justify-center text-5xl mb-2.5">${escapeHTML(item.image || "🧋")}</div>`;
+
+        const stockBadge = sold
+          ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-600 text-white">Sold Out</span>`
+          : (typeof item.stock === "number" && !Number.isNaN(item.stock)
+              ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#FDE68A]">${item.stock} left</span>`
+              : `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#FDE68A]">${escapeHTML(item.category || "Menu")}</span>`);
+
+        let actionBtnHtml = "";
+        if (sold) {
+          actionBtnHtml = `<button disabled class="mt-3 w-full py-2.5 px-4 rounded-full font-bold text-xs sm:text-sm bg-gray-700 text-gray-400 cursor-not-allowed">Sold Out</button>`;
+        } else if (!isVerifiedAccount) {
+          actionBtnHtml = `<a href="index.html" class="mt-3 block text-center w-full py-2.5 px-4 rounded-full font-bold text-xs sm:text-sm bg-[#240D13] border border-[#F59E0B] text-[#FDE68A] hover:opacity-90 transition">🔒 Log in on Site to Order</a>`;
+        } else {
+          actionBtnHtml = `<button onclick="addProductToOrder('${item.id}')" class="mt-3 w-full py-2.5 px-4 rounded-full font-bold text-xs sm:text-sm transition active:scale-95 ygn-btn-primary">📌 Add to Order</button>`;
+        }
+
+        const card = document.createElement("div");
+        card.className = "glass-card-warm rounded-2xl p-3.5 shadow-md flex flex-col justify-between";
+        card.innerHTML = `
+          <div>
+            ${mediaHtml}
+            <div class="flex justify-between items-center gap-1 mb-1">
+              ${stockBadge}
+              <span class="font-extrabold text-sm text-[#FDE68A]">${Number(item.price || 0).toLocaleString()} Ks</span>
+            </div>
+            <h3 class="font-bold text-white text-sm sm:text-base">${escapeHTML(title)}</h3>
+            ${subTitle ? `<div class="text-xs text-[#FAB3B3]">${escapeHTML(subTitle)}</div>` : ""}
+            ${item.description ? `<p class="text-xs text-[#F5D0D6] mt-1 line-clamp-2">${escapeHTML(item.description)}</p>` : ""}
+          </div>
+          ${actionBtnHtml}
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // --- REAL ORDER CART SYNCED WITH index.html ---
+    function persistSavedOrders() {
+      localStorage.setItem("ygntea_saved_orders", JSON.stringify(savedOrders));
+      updateCartBadge();
+    }
+
+    function updateCartBadge() {
+      const totalCount = isVerifiedAccount
+        ? savedOrders.reduce((sum, it) => sum + Number(it.qty || 1), 0)
+        : 0;
+      document.getElementById("cart-badge").innerText = totalCount;
+    }
+
+    window.addProductToOrder = function (prodId) {
+      if (!isVerifiedAccount || !currentUser) {
+        showToast("🔒 Guests cannot order. Please log in on index.html.");
+        return;
+      }
+      const prod = liveProducts.find(p => p.id === prodId);
+      if (!prod || isSoldOut(prod)) return;
+      playSound("add");
+
+      const displayName = prod.nameEn || prod.nameMy || "YGN TEA Item";
+      const existing = savedOrders.find(x => x.id === prod.id);
+      if (existing) {
+        existing.qty = Number(existing.qty || 1) + 1;
+      } else {
+        savedOrders.push({
+          id: prod.id,
+          name: displayName,
+          price: Number(prod.price || 0),
+          qty: 1
+        });
+      }
+      persistSavedOrders();
+      showToast(`📌 Added "${displayName}" to your order!`);
+    };
+
+    window.openCart = function () {
+      playSound("click");
+      const loginGate = document.getElementById("cart-login-gate");
+      const authBody = document.getElementById("cart-authenticated-body");
+
+      if (!isVerifiedAccount || !currentUser) {
+        loginGate.classList.remove("hidden");
+        authBody.classList.add("hidden");
+      } else {
+        loginGate.classList.add("hidden");
+        authBody.classList.remove("hidden");
+        renderCartItems();
+      }
+      document.getElementById("cart-modal").classList.remove("hidden");
+    };
+
+    window.closeCart = function () {
+      document.getElementById("cart-modal").classList.add("hidden");
+    };
+
+    window.setFulfillmentMode = function (mode) {
+      fulfillmentMode = mode === "pickup" ? "pickup" : "delivery";
+      const dBtn = document.getElementById("mode-delivery-btn");
+      const pBtn = document.getElementById("mode-pickup-btn");
+      if (fulfillmentMode === "delivery") {
+        dBtn.className = "py-2 px-3 rounded-xl font-bold text-xs border-2 border-[#F59E0B] bg-[#A62639] text-white";
+        pBtn.className = "py-2 px-3 rounded-xl font-bold text-xs border-2 border-white/20 bg-[#240D13] text-[#F5D0D6]";
+      } else {
+        pBtn.className = "py-2 px-3 rounded-xl font-bold text-xs border-2 border-[#F59E0B] bg-[#A62639] text-white";
+        dBtn.className = "py-2 px-3 rounded-xl font-bold text-xs border-2 border-white/20 bg-[#240D13] text-[#F5D0D6]";
+      }
+      updateCheckoutTotals();
+    };
+
+    function updateCheckoutTotals() {
+      const subtotal = savedOrders.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
+      const fee = savedOrders.length
+        ? Number(fulfillmentMode === "pickup" ? (liveShopSettings.pickupFee || 0) : (liveShopSettings.deliveryFee || 0))
+        : 0;
+      document.getElementById("order-subtotal").textContent = `${subtotal.toLocaleString()} Ks`;
+      document.getElementById("order-fee-label").textContent = fulfillmentMode === "pickup" ? "Pickup Fee:" : "Delivery Fee:";
+      document.getElementById("order-fee").textContent = `${fee.toLocaleString()} Ks`;
+      document.getElementById("order-total").textContent = `${(subtotal + fee).toLocaleString()} Ks`;
+      document.getElementById("fulfillment-note").textContent = liveShopSettings.deliveryNote || "";
+    }
+
+    function renderCartItems() {
+      const list = document.getElementById("cart-items-list");
+      document.getElementById("live-payment-text").textContent = liveShopSettings.paymentInfo || "Please contact the shop for payment details.";
+      const qrImg = document.getElementById("live-payment-qr");
+      if (liveShopSettings.paymentQrUrl && (isSafeUrl(liveShopSettings.paymentQrUrl) || liveShopSettings.paymentQrUrl.startsWith("data:image/"))) {
+        qrImg.src = liveShopSettings.paymentQrUrl;
+        qrImg.classList.remove("hidden");
+      } else {
+        qrImg.classList.add("hidden");
+      }
+
+      if (!savedOrders.length) {
+        list.innerHTML = `<div class="text-center py-6 text-xs text-[#F5D0D6]">Your order list is empty</div>`;
+        updateCheckoutTotals();
+        return;
+      }
+
+      list.innerHTML = savedOrders.map((item, idx) => `
+        <div class="flex items-center justify-between glass-card-warm p-2.5 rounded-xl">
+          <div class="min-w-0 pr-2">
+            <div class="font-bold text-xs sm:text-sm text-white truncate">${escapeHTML(item.name)}</div>
+            <div class="text-xs text-[#FDE68A] font-semibold">${Number(item.price || 0).toLocaleString()} Ks × ${item.qty || 1}</div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button onclick="changeOrderQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-[#A62639] font-bold text-white">-</button>
+            <span class="text-xs font-bold w-4 text-center text-white">${item.qty || 1}</span>
+            <button onclick="changeOrderQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-[#A62639] font-bold text-white">+</button>
+          </div>
+        </div>
+      `).join("");
+
+      updateCheckoutTotals();
+    }
+
+    window.changeOrderQty = function (idx, delta) {
+      playSound("click");
+      savedOrders[idx].qty = Number(savedOrders[idx].qty || 1) + delta;
+      if (savedOrders[idx].qty <= 0) savedOrders.splice(idx, 1);
+      persistSavedOrders();
+      renderCartItems();
+    };
+
+    window.handleMallReceipt = function (event) {
+      const file = event.target.files?.[0];
+      if (!file) { receiptBase64 = ""; return; }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, 700 / img.width);
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          receiptBase64 = c.toDataURL("image/jpeg", 0.7);
+          const prev = document.getElementById("mall-receipt-preview");
+          prev.src = receiptBase64;
+          prev.classList.remove("hidden");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.submitRealOrder = async function () {
+      if (!isVerifiedAccount || !currentUser) {
+        showToast("🔒 Only logged-in accounts can order");
+        return;
+      }
+      if (!savedOrders.length) {
+        showToast("⚠️ Add an item first");
+        return;
+      }
+      const name = document.getElementById("ord-name").value.trim() || currentUser.nickname;
+      const phone = document.getElementById("ord-phone").value.trim();
+      const address = document.getElementById("ord-address").value.trim();
+
+      if (!name || !phone) {
+        showToast("⚠️ Please enter your name and phone");
+        return;
+      }
+
+      const btn = document.getElementById("submit-real-order-btn");
+      btn.disabled = true;
+      btn.innerText = "⏳ Sending order…";
+
+      try {
+        const subtotal = savedOrders.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
+        const fee = Number(fulfillmentMode === "pickup" ? (liveShopSettings.pickupFee || 0) : (liveShopSettings.deliveryFee || 0));
+        const total = subtotal + fee;
+        const modeLabel = fulfillmentMode === "pickup" ? "Pickup" : "Delivery";
+
+        const expandedItems = [];
+        savedOrders.forEach(it => {
+          const q = Number(it.qty || 1);
+          for (let k = 0; k < q; k++) {
+            expandedItems.push({ id: it.id, name: it.name, price: Number(it.price || 0), qty: 1 });
+          }
+        });
+
+        await addDoc(collection(db, "orders"), {
+          name,
+          phone,
+          address,
+          orderType: fulfillmentMode,
+          subtotal,
+          fee,
+          items: expandedItems,
+          total,
+          receiptImage: receiptBase64 || "",
+          username: currentUser.username,
+          customerEmail: currentUser.email || "",
+          source: "3D Virtual Mall",
+          status: "pending",
+          completedAtMs: null,
+          createdAt: serverTimestamp()
+        });
+
+        const summaryLines = savedOrders.map(i => `• ${i.name} x${i.qty || 1} (${(Number(i.price || 0) * Number(i.qty || 1)).toLocaleString()} Ks)`).join("\n");
+        const tgMsg = `🏬 NEW 3D MALL ORDER (YGN TEA)\n📦 Type: ${modeLabel}\n👤 Account: ${currentUser.nickname} (${currentUser.email || currentUser.username})\n📞 Phone: ${phone}\n📍 Address: ${address || "-"}\n\n${summaryLines}\n\n💰 Total: ${total.toLocaleString()} Ks`;
+
+        fetch(`https://api.telegram.org/bot${encodeURIComponent(TG_BOT_TOKEN)}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: TG_CHAT_ID, text: tgMsg })
+        }).catch(() => {});
+
+        savedOrders = [];
+        receiptBase64 = "";
+        document.getElementById("mall-receipt-file").value = "";
+        document.getElementById("mall-receipt-preview").classList.add("hidden");
+        persistSavedOrders();
+        playSound("order");
+        closeCart();
+        showToast("🎉 Order placed! Synced with YGN TEA Shop!");
+      } catch (err) {
+        console.error(err);
+        showToast("❌ Couldn't send the order. Try again");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "✅ Confirm Real Order";
+      }
+    };
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      document.getElementById("toast-msg").innerText = msg;
+      t.classList.remove("opacity-0", "-translate-y-4");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        t.classList.add("opacity-0", "-translate-y-4");
+      }, 3000);
+    }
+
+    verifyCustomerAccount();
+    window.addEventListener("storage", (e) => {
+      if (e.key === "ygntea_user") verifyCustomerAccount();
+      if (e.key === "ygntea_saved_orders") {
+        try { savedOrders = JSON.parse(e.newValue || "[]"); } catch (_) {}
+        updateCartBadge();
+      }
+    });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) verifyCustomerAccount(); });
+  </script>
+</body>
+</html>
