@@ -2861,7 +2861,7 @@
  }).catch((err) => console.warn("Telegram send warning:", err));
  }
 
- // Sends real-time push alert to ntfy topic (ygntea_sm_bot123) via Google Apps Script + direct fallback
+ // Sends real-time push alert to ntfy topic (ygntea_sm_alert_123) via Google Apps Script + direct fallback
  function dispatchNotificationToNtfy(msgText, titleText = "YGN TEA New Order") {
  callAppsScript({
  action: "send_ntfy",
